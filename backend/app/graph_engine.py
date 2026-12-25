@@ -19,6 +19,11 @@ def build_adjacency(task_ids, edges):
     forward = {tid: set() for tid in task_ids}
     reverse = {tid: set() for tid in task_ids}
     for a, b in edges:
+        # A stale edge pointing at a deleted/unknown task would otherwise
+        # surface as a bare KeyError deep in the caller; name the culprit.
+        if a not in forward or b not in forward:
+            unknown = a if a not in forward else b
+            raise ValueError(f"Edge ({a!r}, {b!r}) references unknown task {unknown!r}")
         forward[a].add(b)
         reverse[b].add(a)
     return forward, reverse
@@ -66,6 +71,8 @@ def propagate_shift(task_ids, forward, reverse, changed_task_id, delta_days):
     No Compounding: for a diamond, a downstream node receives the maximum
     shift arriving through its prerequisite paths, never the sum.
     """
+    if changed_task_id not in task_ids:
+        raise ValueError(f"Unknown task {changed_task_id!r} cannot be shifted")
     order = topological_order(task_ids, forward)
     shift = {tid: 0 for tid in task_ids}
     shift[changed_task_id] = delta_days

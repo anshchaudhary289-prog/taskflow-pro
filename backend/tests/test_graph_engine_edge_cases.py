@@ -86,3 +86,22 @@ def test_critical_path_missing_duration_counts_as_zero():
     path, total = critical_path(task_ids, forward, {"B": 3})
     assert path == ["B"]
     assert total == 3
+
+
+def test_edge_to_unknown_task_raises_value_error():
+    # A stale edge (e.g. prerequisite deleted) must fail loudly with the
+    # unknown id named, not as a bare KeyError.
+    with pytest.raises(ValueError, match="unknown task 'Z'"):
+        build_adjacency(["A", "B"], [("A", "Z")])
+
+
+def test_edge_from_unknown_task_raises_value_error():
+    with pytest.raises(ValueError, match="unknown task 'Z'"):
+        build_adjacency(["A", "B"], [("Z", "B")])
+
+
+def test_propagate_shift_unknown_task_raises_value_error():
+    task_ids = ["A", "B"]
+    forward, reverse = build_adjacency(task_ids, [("A", "B")])
+    with pytest.raises(ValueError, match="Unknown task 'Z'"):
+        propagate_shift(task_ids, forward, reverse, "Z", 2)
